@@ -1,0 +1,71 @@
+DROP TABLE IF EXISTS FeePayments;
+
+CREATE TABLE FeePayments (
+    payment_id INT PRIMARY KEY,
+    student_name VARCHAR(100) NOT NULL,
+    amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),
+    payment_date DATE NOT NULL
+);
+
+START TRANSACTION;
+
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES
+(1, 'Ashish', 5000.00, '2024-06-01'),
+(2, 'Smaran', 4500.00, '2024-06-02'),
+(3, 'Vaibhav', 5500.00, '2024-06-03');
+
+COMMIT;
+
+-- Verify inserts
+SELECT * FROM FeePayments;
+
+
+START TRANSACTION;
+
+-- First insert (valid)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (4, 'Kiran', 4000.00, '2024-06-04');
+
+-- Second insert (invalid: duplicate payment_id = 1)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (1, 'Ashish', 5000.00, '2024-06-01'); -- This will fail
+
+-- Rollback entire transaction
+ROLLBACK;
+
+-- Verify table state remains unchanged
+SELECT * FROM FeePayments;
+
+
+START TRANSACTION;
+
+-- First insert (valid)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (5, 'Rohit', 4800.00, '2024-06-05');
+
+-- Second insert (invalid: student_name is NULL)
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (6, NULL, 5200.00, '2024-06-06'); -- This fails
+
+-- Rollback entire transaction
+ROLLBACK;
+
+-- Verify table state remains unchanged
+SELECT * FROM FeePayments;
+
+
+-- Session 1: Valid transaction (demonstrates durability)
+START TRANSACTION;
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (7, 'Neha', 4700.00, '2024-06-07');
+COMMIT;
+
+-- Session 2: Invalid transaction (demonstrates isolation & consistency)
+START TRANSACTION;
+INSERT INTO FeePayments (payment_id, student_name, amount, payment_date)
+VALUES (2, 'Smaran', 4500.00, '2024-06-02'); -- duplicate ID, fails
+ROLLBACK;
+
+-- Final table state after all transactions
+SELECT * FROM FeePayments;
